@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic Weather App</title>
+    <title>Weather with Animations</title>
     <style>
         body {
             font-family: 'Segoe UI', sans-serif;
@@ -14,13 +14,13 @@
             height: 100vh;
             margin: 0;
             transition: background 1.5s ease;
-            overflow: hidden;
+            overflow: hidden; /* Keeps snow on screen */
             color: white;
         }
 
         .card {
             background: rgba(255, 255, 255, 0.1);
-            padding: 2rem;
+            padding: 2.5rem;
             border-radius: 20px;
             backdrop-filter: blur(15px);
             text-align: center;
@@ -31,7 +31,7 @@
         }
 
         .search-box {
-            margin-bottom: 20px;
+            margin-bottom: 25px;
             display: flex;
             gap: 10px;
         }
@@ -56,12 +56,6 @@
 
         /* --- ANIMATIONS --- */
         .icon-box { height: 80px; font-size: 50px; margin-bottom: 10px; }
-
-        .sun { animation: spin 4s linear infinite; display: none; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-        .rain { animation: bounce 1s infinite; display: none; }
-        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
 
         /* SNOW PARTICLES */
         .snow-wrap {
@@ -89,14 +83,14 @@
 
     <div class="card">
         <div class="search-box">
-            <input type="text" id="cityInput" placeholder="Search city...">
-            <button onclick="searchCity()">Go</button>
+            <input type="text" id="cityInput" placeholder="Enter city name...">
+            <button onclick="searchCity()">Search</button>
         </div>
 
         <div class="icon-box">
-            <div id="sun-icon" class="sun">☀️</div>
-            <div id="rain-icon" class="rain">🌧️</div>
-            <div id="snow-icon" class="snow">❄️</div>
+            <div id="sun-icon" style="display:none;">☀️</div>
+            <div id="snow-icon" style="display:none;">❄️</div>
+            <div id="cloud-icon" style="display:none;">☁️</div>
         </div>
 
         <h2 id="location">Detecting...</h2>
@@ -109,14 +103,20 @@
 
         async function searchCity() {
             const city = document.getElementById('cityInput').value;
-            fetchData(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`);
+            if (!city) return;
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
+            fetchData(url);
         }
 
         window.onload = () => {
             if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(p => {
-                    fetchData(`https://api.openweathermap.org/data/2.5/weather?lat=${p.coords.latitude}&lon=${p.coords.longitude}&appid=${API_KEY}&units=metric`);
-                });
+                navigator.geolocation.getCurrentPosition(
+                    p => {
+                        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${p.coords.latitude}&lon=${p.coords.longitude}&appid=${API_KEY}&units=metric`;
+                        fetchData(url);
+                    },
+                    () => { document.getElementById('location').innerText = "Please Search a City"; }
+                );
             }
         };
 
@@ -149,24 +149,20 @@
             const weather = data.weather[0].main.toLowerCase();
             document.getElementById('desc').innerText = data.weather[0].description;
 
-            // Reset UI
+            // Reset
             document.getElementById('sun-icon').style.display = 'none';
-            document.getElementById('rain-icon').style.display = 'none';
             document.getElementById('snow-icon').style.display = 'none';
             document.getElementById('snow-overlay').style.display = 'none';
 
-            // Animation Logic
-            if (weather.includes('clear')) {
-                document.body.style.background = "linear-gradient(to bottom, #f39c12, #d35400)";
-                document.getElementById('sun-icon').style.display = 'block';
-            } else if (weather.includes('snow')) {
+            // Snow Logic
+            if (weather.includes('snow')) {
                 document.body.style.background = "linear-gradient(to bottom, #83a4d4, #b6fbff)";
                 document.getElementById('snow-icon').style.display = 'block';
                 document.getElementById('snow-overlay').style.display = 'block';
                 createSnow();
-            } else if (weather.includes('rain')) {
-                document.body.style.background = "linear-gradient(to bottom, #2c3e50, #000000)";
-                document.getElementById('rain-icon').style.display = 'block';
+            } else if (weather.includes('clear')) {
+                document.body.style.background = "linear-gradient(to bottom, #f39c12, #d35400)";
+                document.getElementById('sun-icon').style.display = 'block';
             } else {
                 document.body.style.background = "linear-gradient(to bottom, #bdc3c7, #2c3e50)";
             }
