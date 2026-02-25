@@ -5,68 +5,58 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Weather App</title>
     <style>
-        /* --- STEP 1: CSS FOR LOOKS & ANIMATIONS --- */
         body {
             font-family: 'Segoe UI', sans-serif;
-            background: #2c3e50; /* Default dark color */
+            background: #2c3e50;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
-            transition: background 1s ease; /* Smooth color change */
+            transition: background 1s ease;
         }
-
         .card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.2);
             padding: 2rem;
-            border-radius: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
             text-align: center;
             color: white;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
             width: 300px;
         }
-
-        /* SUNNY ANIMATION: A glowing sun that pulses */
-        .sun {
-            width: 80px;
-            height: 80px;
-            background: #f1c40f;
-            border-radius: 50%;
-            margin: 0 auto 20px;
-            box-shadow: 0 0 40px #f1c40f;
-            animation: pulse 2s infinite;
-            display: none; /* Hidden by default */
+        .search-box {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
         }
-
-        /* RAINY ANIMATION: A cloud that shakes slightly */
-        .rain {
-            width: 80px;
-            height: 50px;
-            background: #95a5a6;
-            border-radius: 20px;
-            margin: 0 auto 20px;
-            position: relative;
-            animation: float 3s infinite ease-in-out;
-            display: none; /* Hidden by default */
+        input {
+            padding: 8px;
+            border-radius: 5px;
+            border: none;
+            width: 60%;
         }
-
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.8; }
-            100% { transform: scale(1); opacity: 1; }
+        button {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: none;
+            background: #f39c12;
+            color: white;
+            cursor: pointer;
         }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
+        /* Icon placeholders */
+        .sun { width: 50px; height: 50px; background: yellow; border-radius: 50%; margin: 10px auto; display: none; }
+        .rain { width: 50px; height: 50px; background: blue; border-radius: 20%; margin: 10px auto; display: none; }
     </style>
 </head>
 <body>
 
     <div class="card">
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Enter city...">
+            <button onclick="searchCity()">Search</button>
+        </div>
+
         <div id="sun-icon" class="sun"></div>
         <div id="rain-icon" class="rain"></div>
 
@@ -76,25 +66,40 @@
     </div>
 
     <script>
-        /* --- STEP 2: JAVASCRIPT FOR LOGIC --- */
-        const API_KEY = '2af4371882d47f404339406c2a4cf0bd'; // <--- PASTE YOUR KEY HERE
+        const API_KEY = '2af4371882d47f404339406c2a4cf0bd';
 
-        // 1. Get User Coordinates
+        // 2. ADDED SEARCH FUNCTION
+        async function searchCity() {
+            const city = document.getElementById('cityInput').value;
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.cod === "404") {
+                    alert("City not found!");
+                    return;
+                }
+                updateUI(data); 
+            } catch (error) {
+                console.error("Error fetching city weather:", error);
+            }
+        }
+
+        // 3. AUTOMATIC LOCATION ON LOAD
         window.onload = () => {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(position => {
                     const { latitude, longitude } = position.coords;
                     fetchWeather(latitude, longitude);
                 });
-            } else {
-                alert("Location not supported");
             }
         };
 
-        // 2. Fetch Data from OpenWeather
         async function fetchWeather(lat, lon) {
             try {
-                const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`);
+                const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+                const response = await fetch(url);
                 const data = await response.json();
                 updateUI(data);
             } catch (error) {
@@ -102,24 +107,24 @@
             }
         }
 
-        // 3. Update the UI and Animations
         function updateUI(data) {
             document.getElementById('location').innerText = data.name;
             document.getElementById('temp').innerText = Math.round(data.main.temp) + "°C";
             const weather = data.weather[0].main.toLowerCase();
             document.getElementById('desc').innerText = weather;
 
-            // Reset UI
+            // Simple Animation Logic
             document.getElementById('sun-icon').style.display = 'none';
             document.getElementById('rain-icon').style.display = 'none';
 
-            // Animation Logic
             if (weather.includes('clear')) {
                 document.body.style.background = '#f39c12'; // Sunny Orange
                 document.getElementById('sun-icon').style.display = 'block';
-            } else if (weather.includes('rain') || weather.includes('cloud')) {
-                document.body.style.background = '#34495e'; // Rainy Blue/Gray
+            } else if (weather.includes('rain')) {
+                document.body.style.background = '#34495e'; // Rainy Grey
                 document.getElementById('rain-icon').style.display = 'block';
+            } else {
+                document.body.style.background = '#2c3e50'; // Default Blue
             }
         }
     </script>
