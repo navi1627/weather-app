@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Animated Weather App</title>
+    <title>Dynamic Weather App</title>
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Segoe UI', sans-serif;
             background: #2c3e50;
             display: flex;
             justify-content: center;
@@ -14,24 +14,26 @@
             height: 100vh;
             margin: 0;
             transition: background 1.5s ease;
+            overflow: hidden;
             color: white;
         }
 
         .card {
             background: rgba(255, 255, 255, 0.1);
-            padding: 2.5rem;
+            padding: 2rem;
             border-radius: 20px;
             backdrop-filter: blur(15px);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
             text-align: center;
             width: 320px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
             border: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
         }
 
         .search-box {
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             display: flex;
-            gap: 8px;
+            gap: 10px;
         }
 
         input {
@@ -52,81 +54,49 @@
             font-weight: bold;
         }
 
-        /* --- ANIMATIONS CONTAINER --- */
-        .icon-container {
-            height: 100px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin-bottom: 10px;
-        }
+        /* --- ANIMATIONS --- */
+        .icon-box { height: 80px; font-size: 50px; margin-bottom: 10px; }
 
-        /* SUN ANIMATION */
-        .sun {
-            width: 60px;
-            height: 60px;
-            background: #f1c40f;
-            border-radius: 50%;
-            box-shadow: 0 0 40px #f1c40f;
-            animation: pulse 2s infinite alternate;
-            display: none;
-        }
+        .sun { animation: spin 4s linear infinite; display: none; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-        @keyframes pulse {
-            from { transform: scale(1); box-shadow: 0 0 20px #f1c40f; }
-            to { transform: scale(1.1); box-shadow: 0 0 50px #f39c12; }
-        }
+        .rain { animation: bounce 1s infinite; display: none; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
 
-        /* CLOUD ANIMATION */
-        .cloud {
-            width: 80px;
-            height: 30px;
-            background: #ecf0f1;
-            border-radius: 20px;
-            position: relative;
-            animation: float 3s infinite ease-in-out;
-            display: none;
-        }
-        .cloud::after {
-            content: '';
+        /* SNOW PARTICLES */
+        .snow-wrap {
             position: absolute;
-            top: -20px; left: 15px;
-            width: 40px; height: 40px;
-            background: #ecf0f1;
-            border-radius: 50%;
-        }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
-
-        /* RAIN ANIMATION */
-        .rain-drops {
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
             display: none;
-            font-size: 24px;
-            animation: rain 1s infinite linear;
         }
-
-        @keyframes rain {
-            0% { transform: translateY(-10px); opacity: 0; }
-            50% { opacity: 1; }
-            100% { transform: translateY(20px); opacity: 0; }
+        .flake {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-10vh); }
+            100% { transform: translateY(110vh); }
         }
     </style>
 </head>
 <body>
 
+    <div id="snow-overlay" class="snow-wrap"></div>
+
     <div class="card">
         <div class="search-box">
-            <input type="text" id="cityInput" placeholder="Enter city...">
-            <button onclick="searchCity()">Search</button>
+            <input type="text" id="cityInput" placeholder="Search city...">
+            <button onclick="searchCity()">Go</button>
         </div>
 
-        <div class="icon-container">
-            <div id="sun-icon" class="sun"></div>
-            <div id="cloud-icon" class="cloud"></div>
-            <div id="rain-icon" class="rain-drops">💧💧💧</div>
+        <div class="icon-box">
+            <div id="sun-icon" class="sun">☀️</div>
+            <div id="rain-icon" class="rain">🌧️</div>
+            <div id="snow-icon" class="snow">❄️</div>
         </div>
 
         <h2 id="location">Detecting...</h2>
@@ -135,4 +105,72 @@
     </div>
 
     <script>
-        const API_KEY =
+        const API_KEY = '2af4371882d47f404339406c2a4cf0bd';
+
+        async function searchCity() {
+            const city = document.getElementById('cityInput').value;
+            fetchData(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`);
+        }
+
+        window.onload = () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(p => {
+                    fetchData(`https://api.openweathermap.org/data/2.5/weather?lat=${p.coords.latitude}&lon=${p.coords.longitude}&appid=${API_KEY}&units=metric`);
+                });
+            }
+        };
+
+        async function fetchData(url) {
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if(data.cod === 200) updateUI(data);
+                else alert("City not found");
+            } catch (e) { console.error(e); }
+        }
+
+        function createSnow() {
+            const container = document.getElementById('snow-overlay');
+            container.innerHTML = '';
+            for(let i=0; i<50; i++) {
+                let flake = document.createElement('div');
+                flake.className = 'flake';
+                flake.style.left = Math.random() * 100 + 'vw';
+                flake.style.width = flake.style.height = Math.random() * 5 + 5 + 'px';
+                flake.style.animationDuration = Math.random() * 3 + 2 + 's';
+                flake.style.opacity = Math.random();
+                container.appendChild(flake);
+            }
+        }
+
+        function updateUI(data) {
+            document.getElementById('location').innerText = data.name;
+            document.getElementById('temp').innerText = Math.round(data.main.temp) + "°C";
+            const weather = data.weather[0].main.toLowerCase();
+            document.getElementById('desc').innerText = data.weather[0].description;
+
+            // Reset UI
+            document.getElementById('sun-icon').style.display = 'none';
+            document.getElementById('rain-icon').style.display = 'none';
+            document.getElementById('snow-icon').style.display = 'none';
+            document.getElementById('snow-overlay').style.display = 'none';
+
+            // Animation Logic
+            if (weather.includes('clear')) {
+                document.body.style.background = "linear-gradient(to bottom, #f39c12, #d35400)";
+                document.getElementById('sun-icon').style.display = 'block';
+            } else if (weather.includes('snow')) {
+                document.body.style.background = "linear-gradient(to bottom, #83a4d4, #b6fbff)";
+                document.getElementById('snow-icon').style.display = 'block';
+                document.getElementById('snow-overlay').style.display = 'block';
+                createSnow();
+            } else if (weather.includes('rain')) {
+                document.body.style.background = "linear-gradient(to bottom, #2c3e50, #000000)";
+                document.getElementById('rain-icon').style.display = 'block';
+            } else {
+                document.body.style.background = "linear-gradient(to bottom, #bdc3c7, #2c3e50)";
+            }
+        }
+    </script>
+</body>
+</html>
