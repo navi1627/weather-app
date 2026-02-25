@@ -3,50 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Weather App</title>
+    <title>Animated Weather App</title>
     <style>
         body {
-            font-family: 'Segoe UI', sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: #2c3e50;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
-            transition: background 1s ease;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 2rem;
-            border-radius: 15px;
-            backdrop-filter: blur(10px);
-            text-align: center;
+            transition: background 1.5s ease;
             color: white;
-            width: 300px;
         }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2.5rem;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            text-align: center;
+            width: 320px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
         .search-box {
-            margin-bottom: 20px;
+            margin-bottom: 25px;
             display: flex;
-            gap: 10px;
-            justify-content: center;
+            gap: 8px;
         }
+
         input {
-            padding: 8px;
-            border-radius: 5px;
+            padding: 10px;
+            border-radius: 8px;
             border: none;
-            width: 60%;
+            width: 70%;
+            outline: none;
         }
+
         button {
-            padding: 8px 12px;
-            border-radius: 5px;
+            padding: 10px;
+            border-radius: 8px;
             border: none;
-            background: #f39c12;
+            background: #e67e22;
             color: white;
             cursor: pointer;
+            font-weight: bold;
         }
-        /* Icon placeholders */
-        .sun { width: 50px; height: 50px; background: yellow; border-radius: 50%; margin: 10px auto; display: none; }
-        .rain { width: 50px; height: 50px; background: blue; border-radius: 20%; margin: 10px auto; display: none; }
+
+        /* --- ANIMATIONS CONTAINER --- */
+        .icon-container {
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        /* SUN ANIMATION */
+        .sun {
+            width: 60px;
+            height: 60px;
+            background: #f1c40f;
+            border-radius: 50%;
+            box-shadow: 0 0 40px #f1c40f;
+            animation: pulse 2s infinite alternate;
+            display: none;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); box-shadow: 0 0 20px #f1c40f; }
+            to { transform: scale(1.1); box-shadow: 0 0 50px #f39c12; }
+        }
+
+        /* CLOUD ANIMATION */
+        .cloud {
+            width: 80px;
+            height: 30px;
+            background: #ecf0f1;
+            border-radius: 20px;
+            position: relative;
+            animation: float 3s infinite ease-in-out;
+            display: none;
+        }
+        .cloud::after {
+            content: '';
+            position: absolute;
+            top: -20px; left: 15px;
+            width: 40px; height: 40px;
+            background: #ecf0f1;
+            border-radius: 50%;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* RAIN ANIMATION */
+        .rain-drops {
+            display: none;
+            font-size: 24px;
+            animation: rain 1s infinite linear;
+        }
+
+        @keyframes rain {
+            0% { transform: translateY(-10px); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(20px); opacity: 0; }
+        }
     </style>
 </head>
 <body>
@@ -57,76 +123,16 @@
             <button onclick="searchCity()">Search</button>
         </div>
 
-        <div id="sun-icon" class="sun"></div>
-        <div id="rain-icon" class="rain"></div>
+        <div class="icon-container">
+            <div id="sun-icon" class="sun"></div>
+            <div id="cloud-icon" class="cloud"></div>
+            <div id="rain-icon" class="rain-drops">💧💧💧</div>
+        </div>
 
-        <h2 id="location">Detecting Location...</h2>
+        <h2 id="location">Detecting...</h2>
         <h1 id="temp">--°C</h1>
-        <p id="desc">Please allow location access</p>
+        <p id="desc">Waiting for data</p>
     </div>
 
     <script>
-        const API_KEY = '2af4371882d47f404339406c2a4cf0bd';
-
-        // 2. ADDED SEARCH FUNCTION
-        async function searchCity() {
-            const city = document.getElementById('cityInput').value;
-            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
-            
-            try {
-                const response = await fetch(url);
-                const data = await response.json();
-                if (data.cod === "404") {
-                    alert("City not found!");
-                    return;
-                }
-                updateUI(data); 
-            } catch (error) {
-                console.error("Error fetching city weather:", error);
-            }
-        }
-
-        // 3. AUTOMATIC LOCATION ON LOAD
-        window.onload = () => {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(position => {
-                    const { latitude, longitude } = position.coords;
-                    fetchWeather(latitude, longitude);
-                });
-            }
-        };
-
-        async function fetchWeather(lat, lon) {
-            try {
-                const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
-                const response = await fetch(url);
-                const data = await response.json();
-                updateUI(data);
-            } catch (error) {
-                console.error("Error fetching weather:", error);
-            }
-        }
-
-        function updateUI(data) {
-            document.getElementById('location').innerText = data.name;
-            document.getElementById('temp').innerText = Math.round(data.main.temp) + "°C";
-            const weather = data.weather[0].main.toLowerCase();
-            document.getElementById('desc').innerText = weather;
-
-            // Simple Animation Logic
-            document.getElementById('sun-icon').style.display = 'none';
-            document.getElementById('rain-icon').style.display = 'none';
-
-            if (weather.includes('clear')) {
-                document.body.style.background = '#f39c12'; // Sunny Orange
-                document.getElementById('sun-icon').style.display = 'block';
-            } else if (weather.includes('rain')) {
-                document.body.style.background = '#34495e'; // Rainy Grey
-                document.getElementById('rain-icon').style.display = 'block';
-            } else {
-                document.body.style.background = '#2c3e50'; // Default Blue
-            }
-        }
-    </script>
-</body>
-</html>
+        const API_KEY =
